@@ -12,6 +12,13 @@ export const FILTROS_INICIALES = {
   soloDisponibles: false,
 };
 
+export const HORAS_ANTICIPACION_MINIMA = 72;
+const MS_POR_HORA = 3_600_000;
+
+export function normalizarTexto(texto = '') {
+  return String(texto).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 /**
  * Indica si existe al menos un filtro activo distinto al estado inicial.
  */
@@ -42,7 +49,7 @@ export function filtrarEventos(eventos = [], filtros = FILTROS_INICIALES) {
     soloDisponibles = false,
   } = filtros;
 
-  const q = busqueda.trim().replace(/\s+/g, ' ').toLowerCase();
+  const q = normalizarTexto(busqueda);
 
   return eventos
     .filter((ev) => ev.estado === 'PUBLICADO')
@@ -156,8 +163,8 @@ export function validarAnticipacion72h(fechaInicioISO, ahoraISO = new Date().toI
     return { valido: false, horasDiferencia: 0, motivo: 'Fecha u hora inválida.' };
   }
 
-  const horasDiferencia = (inicio - ahora) / 3600000;
-  if (horasDiferencia < 72) {
+  const horasDiferencia = (inicio - ahora) / MS_POR_HORA;
+  if (horasDiferencia < HORAS_ANTICIPACION_MINIMA) {
     return {
       valido: false,
       horasDiferencia,
