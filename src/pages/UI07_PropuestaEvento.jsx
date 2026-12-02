@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import { Clock, Send, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AUDITORIOS_BUAP, CATEGORIAS_EVENTO } from '../data/mockData';
 
 /**
- * UI-07: Formulario de Propuesta de Evento (RF-002 a RF-004, RN-001, RN-005 / COMP-02, COMP-03)
- * Valida en tiempo real la regla RN-005 (anticipación >= 72 horas) y RN-001 (sin empalme de espacio).
+ * Formulario de Propuesta de Evento
  */
 export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuesta }) {
   const [titulo, setTitulo] = useState('');
@@ -19,7 +17,7 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
 
   const espacioSeleccionado = AUDITORIOS_BUAP.find((a) => a.id_espacio === idEspacio);
 
-  // Cálculo en tiempo real de horas de anticipación (RN-005)
+  // Cálculo en tiempo real de horas de anticipación
   const horasAnticipacion = fechaInicio
     ? (new Date(fechaInicio).getTime() - Date.now()) / (1000 * 60 * 60)
     : null;
@@ -36,15 +34,13 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
       return;
     }
 
-    // Validación estricta RN-005: mínimo 72 horas de anticipación
     if (horasAnticipacion < 72) {
       setErrorMsg(
-        `Regla RN-005 incumplida: la solicitud debe registrarse con al menos 72 horas de anticipación (actualmente faltan ${Math.max(0, horasAnticipacion).toFixed(1)} h).`
+        `La solicitud debe registrarse con al menos 72 horas de anticipación (actualmente faltan ${Math.max(0, horasAnticipacion).toFixed(1)} h).`
       );
       return;
     }
 
-    // Validación RN-001: evitar empalme de espacio en misma fecha/hora (ventana de 2 horas)
     const inicioMs = new Date(fechaInicio).getTime();
     const empalme = eventos.find((ev) => {
       if (ev.estado === 'RECHAZADO' || ev.id_espacio !== idEspacio) return false;
@@ -54,7 +50,7 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
 
     if (empalme) {
       setErrorMsg(
-        `Conflicto de espacio (RN-001): "${espacioSeleccionado.nombre}" ya está reservado cerca de ese horario por "${empalme.titulo}".`
+        `Conflicto de horario: "${espacioSeleccionado.nombre}" ya está reservado cerca de esa hora por "${empalme.titulo}".`
       );
       return;
     }
@@ -80,35 +76,27 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
       descripcion: descripcion.trim(),
     });
 
-    setExitoMsg('Propuesta enviada correctamente a Coordinación (UI-08) con estado PENDIENTE.');
+    setExitoMsg('Propuesta enviada correctamente a Coordinación Académica con estado PENDIENTE.');
     setTitulo('');
     setDescripcion('');
     setFechaInicio('');
   };
 
   return (
-    <section style={{ maxWidth: 760, margin: '0 auto' }}>
-      <div style={{ marginBottom: '1.15rem' }}>
-        <span className="badge badge-blue">UI-07 · COMP-02 / COMP-03 (Propuesta de Eventos)</span>
-        <h1 style={{ color: '#003B5C', marginTop: '0.35rem', fontSize: '1.55rem' }}>
-          Proponer Nuevo Evento Universitario
-        </h1>
-        <p style={{ color: '#475569', fontSize: '0.92rem' }}>
-          Todas las solicitudes validan anticipación mínima de 72 horas (RN-005) y disponibilidad del auditorio (RN-001).
+    <section style={{ maxWidth: 780, margin: '0 auto' }}>
+      <header className="section-header">
+        <div className="section-eyebrow">
+          <span>NUEVA SOLICITUD</span>
+        </div>
+        <h1 className="section-title">Propuesta de Evento</h1>
+        <p className="section-subtitle">
+          Registra tu evento con al menos 72 horas de anticipación y disponibilidad confirmada de auditorio.
         </p>
-      </div>
+      </header>
 
       <div className="card">
-        {errorMsg && (
-          <div className="alert alert-error" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <AlertCircle size={18} /> <span>{errorMsg}</span>
-          </div>
-        )}
-        {exitoMsg && (
-          <div className="alert alert-success" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <CheckCircle2 size={18} /> <span>{exitoMsg}</span>
-          </div>
-        )}
+        {errorMsg && <div className="alert alert-error">{errorMsg}</div>}
+        {exitoMsg && <div className="alert alert-success">{exitoMsg}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -177,7 +165,7 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="fecha">Fecha y hora de inicio (Regla RN-005: mínimo 72 h)</label>
+            <label className="form-label" htmlFor="fecha">Fecha y hora de inicio (mínimo 72 h de anticipación)</label>
             <input
               id="fecha"
               type="datetime-local"
@@ -189,18 +177,14 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
             {horasAnticipacion !== null && (
               <div
                 style={{
-                  marginTop: '0.45rem',
-                  fontSize: '0.84rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  color: cumple72h ? '#15803D' : '#B91C1C',
+                  marginTop: '0.4rem',
+                  fontSize: '0.82rem',
+                  color: cumple72h ? 'var(--success)' : 'var(--color-accent)',
                   fontWeight: 600,
                 }}
               >
-                <Clock size={15} />
                 {cumple72h
-                  ? `Validación RN-005 aprobada: ${horasAnticipacion.toFixed(1)} horas de anticipación.`
+                  ? `Anticipación válida: ${horasAnticipacion.toFixed(1)} horas antes del evento.`
                   : `Anticipación insuficiente: ${Math.max(0, horasAnticipacion).toFixed(1)} h (se requieren mínimo 72 h).`}
               </div>
             )}
@@ -212,7 +196,7 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
               id="desc"
               rows={3}
               className="textarea"
-              placeholder="Describe brevemente el objetivo, ponentes y público dirigido..."
+              placeholder="Objetivo, ponentes y público dirigido..."
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               required
@@ -220,7 +204,7 @@ export default function UI07_PropuestaEvento({ eventos, usuario, onCrearPropuest
           </div>
 
           <button type="submit" className="btn btn-primary">
-            <Send size={16} /> Enviar solicitud a Coordinación
+            Enviar solicitud a Coordinación
           </button>
         </form>
       </div>

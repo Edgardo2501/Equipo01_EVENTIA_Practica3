@@ -1,26 +1,26 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar, MapPin, Users, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 /**
- * UI-03: Detalle de Evento e Inscripción (RF-012, RF-014, RN-002, RFG-002 / COMP-05)
- * Descuenta cupo en tiempo real y bloquea automáticamente cuando cupo_disponible === 0.
+ * Detalle de Evento e Inscripción
  */
 export default function UI03_DetalleInscripcion({
   evento,
   usuario,
   yaInscrito,
   onInscribir,
+  onCancelarInscripcion,
   onVolver,
   onIrALogin,
 }) {
   const [folio, setFolio] = useState('');
+  const [avisoEstado, setAvisoEstado] = useState('');
 
   if (!evento) {
     return (
       <div className="card">
-        <p>No se seleccionó ningún evento.</p>
-        <button className="btn btn-secondary" onClick={onVolver} style={{ marginTop: '0.8rem' }}>
-          Volver a la cartelera
+        <p style={{ color: 'var(--color-text-muted)' }}>No se seleccionó ningún evento.</p>
+        <button className="btn btn-secondary" onClick={onVolver} style={{ marginTop: '0.85rem' }}>
+          Volver a Cartelera
         </button>
       </div>
     );
@@ -29,6 +29,7 @@ export default function UI03_DetalleInscripcion({
   const lleno = evento.cupo_disponible <= 0;
   const ocupados = evento.cupo_maximo - evento.cupo_disponible;
   const porcentaje = Math.round((ocupados / evento.cupo_maximo) * 100);
+  const ocupacionAlta = porcentaje >= 80;
 
   const handleConfirmar = () => {
     if (!usuario) {
@@ -38,94 +39,137 @@ export default function UI03_DetalleInscripcion({
     const ok = onInscribir(evento.id_evento);
     if (ok) {
       setFolio(`EV-${evento.id_evento}-${usuario.matricula || 'BUAP'}`);
+      setAvisoEstado('');
+    }
+  };
+
+  const handleCancelar = () => {
+    const ok = onCancelarInscripcion?.(evento.id_evento);
+    if (ok) {
+      setFolio('');
+      setAvisoEstado('Inscripción cancelada. Se liberó 1 lugar en el cupo del evento.');
     }
   };
 
   return (
     <section style={{ maxWidth: 820, margin: '0 auto' }}>
-      <button className="btn btn-secondary" onClick={onVolver} style={{ marginBottom: '1rem' }}>
-        <ArrowLeft size={16} /> Volver a Cartelera (UI-02)
-      </button>
+      <div style={{ marginBottom: '1rem' }}>
+        <button className="btn btn-secondary" onClick={onVolver}>
+          Volver a Cartelera
+        </button>
+      </div>
+
+      <header className="section-header">
+        <div className="section-eyebrow">
+          <span>DETALLE DEL EVENTO |</span>
+          <span className="code-inline-muted">{evento.id_evento}</span>
+        </div>
+        <h1 className="section-title">Detalle e Inscripción</h1>
+        <p className="section-subtitle">
+          Consulta la disponibilidad del auditorio en tiempo real y gestiona tu registro.
+        </p>
+      </header>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.8rem' }}>
-          <span className="badge badge-blue">UI-03 · COMP-05 ({evento.categoria} · {evento.modalidad})</span>
-          {lleno ? (
-            <span className="badge badge-red">Bloqueado por sobrecupo (RN-002)</span>
+        <div className="event-card-header" style={{ marginBottom: '0.9rem' }}>
+          <span className="event-category-label">
+            {evento.categoria} - {evento.modalidad}
+          </span>
+          {yaInscrito ? (
+            <span className="badge badge-green">Inscrito</span>
+          ) : lleno ? (
+            <span className="badge badge-red">Cupo completo</span>
           ) : (
-            <span className="badge badge-green">Inscripciones abiertas</span>
+            <span className="badge badge-neutral">
+              {evento.cupo_disponible === 1
+                ? '1 lugar disponible'
+                : `${evento.cupo_disponible} lugares disponibles`}
+            </span>
           )}
         </div>
 
-        <h1 style={{ color: '#003B5C', fontSize: '1.55rem', marginBottom: '0.75rem' }}>
+        <h2 style={{ color: 'var(--color-primary)', fontSize: '1.48rem', fontWeight: 800, marginBottom: '0.55rem', lineHeight: 1.25 }}>
           {evento.titulo}
-        </h1>
-        <p style={{ color: '#334155', marginBottom: '1.25rem' }}>{evento.descripcion}</p>
+        </h2>
+        <p style={{ color: 'var(--color-text)', marginBottom: '1.2rem', fontSize: '0.98rem' }}>
+          {evento.descripcion}
+        </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.9rem', background: '#F8FAFC', padding: '1rem', borderRadius: 10, border: '1px solid #E2E8F0', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem', background: '#F8FAF9', padding: '0.95rem 1rem', borderRadius: 'var(--radius)', border: '1px solid var(--color-border)', marginBottom: '1.25rem' }}>
           <div>
-            <strong style={{ color: '#003B5C', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem' }}>
-              <Calendar size={15} /> Fecha y hora
-            </strong>
-            <span style={{ fontSize: '0.9rem' }}>
+            <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-primary-hover)', marginBottom: 4 }}>
+              Fecha y hora
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 500, color: 'var(--color-text)' }}>
               {new Date(evento.fecha_inicio).toLocaleString('es-MX', { dateStyle: 'full', timeStyle: 'short' })}
-            </span>
+            </div>
           </div>
           <div>
-            <strong style={{ color: '#003B5C', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem' }}>
-              <MapPin size={15} /> Sede / Auditorio
-            </strong>
-            <span style={{ fontSize: '0.9rem' }}>{evento.espacio_nombre}</span>
+            <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-primary-hover)', marginBottom: 4 }}>
+              Sede / Auditorio
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 500, color: 'var(--color-text)' }}>{evento.espacio_nombre}</div>
           </div>
           <div>
-            <strong style={{ color: '#003B5C', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem' }}>
-              <Users size={15} /> Organizador
-            </strong>
-            <span style={{ fontSize: '0.9rem' }}>{evento.organizador}</span>
+            <div style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--color-primary-hover)', marginBottom: 4 }}>
+              Organizador
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 500, color: 'var(--color-text)' }}>{evento.organizador}</div>
           </div>
         </div>
 
         {/* Control de cupo */}
-        <div style={{ marginBottom: '1.3rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 600 }}>
-            <span>Cupo ocupado: {ocupados} de {evento.cupo_maximo}</span>
-            <span style={{ color: lleno ? '#B91C1C' : '#15803D' }}>
-              {evento.cupo_disponible} lugares disponibles
+        <div style={{ marginBottom: '1.25rem', paddingBottom: '0.35rem' }}>
+          <div className="event-occupancy-row" style={{ marginBottom: '0.2rem' }}>
+            <span>
+              Ocupación: <strong style={{ color: 'var(--color-primary)' }}>{ocupados} / {evento.cupo_maximo}</strong> ({porcentaje}%)
             </span>
+            <span>{evento.cupo_disponible} lugares disponibles</span>
           </div>
-          <div className="progress-track" style={{ height: 11 }}>
-            <div className={`progress-fill ${lleno ? 'full' : ''}`} style={{ width: `${porcentaje}%` }} />
+          <div className="progress-track">
+            <div
+              className={`progress-fill ${ocupacionAlta ? 'high' : ''}`}
+              style={{ width: `${porcentaje}%` }}
+            />
           </div>
         </div>
 
+        {avisoEstado && !yaInscrito && (
+          <div className="alert alert-warning" role="status" aria-live="polite" style={{ marginBottom: '1rem' }}>
+            {avisoEstado}
+          </div>
+        )}
+
         {/* Estado de acción */}
         {yaInscrito ? (
-          <div className="alert alert-success" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
-            <CheckCircle2 size={20} style={{ flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <strong>¡Inscripción confirmada!</strong> Tu lugar fue descontado del cupo disponible.
-              <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
-                Folio simulado: <code>{folio || `EV-${evento.id_evento}-${usuario?.matricula || 'BUAP'}`}</code> ·
-                Participante: {usuario?.nombre || 'Usuario Institucional'}
+          <div style={{ display: 'grid', gap: '0.9rem' }}>
+            <div className="alert alert-success" role="status" aria-live="polite" style={{ marginBottom: 0 }}>
+              <strong>Inscripción confirmada.</strong> Tu lugar fue descontado del cupo disponible.
+              <div style={{ fontSize: '0.83rem', marginTop: 6 }}>
+                Folio: <code className="code-tag">{folio || `EV-${evento.id_evento}-${usuario?.matricula || 'BUAP'}`}</code> |{' '}
+                Participante: <strong>{usuario?.nombre || 'Usuario Institucional'}</strong>
               </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-danger-outline" onClick={handleCancelar}>
+                Cancelar mi inscripción
+              </button>
             </div>
           </div>
         ) : lleno ? (
-          <div className="alert alert-error" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <AlertTriangle size={20} />
-            <span>
-              <strong>Cupo agotado (RN-002):</strong> El registro se bloqueó automáticamente al alcanzarse el límite de lugares del auditorio.
-            </span>
+          <div className="alert alert-error" style={{ marginBottom: 0 }}>
+            <strong>Cupo agotado:</strong> Este evento alcanzó el límite de lugares del auditorio y el registro se encuentra cerrado.
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.8rem' }}>
-            <span style={{ fontSize: '0.85rem', color: '#475569' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.85rem' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
               {usuario
                 ? `Registrando como ${usuario.nombre} (${usuario.correo})`
                 : 'Inicia sesión institucional para completar tu registro en 1 clic.'}
             </span>
             <button className="btn btn-primary" onClick={handleConfirmar}>
-              Confirmar inscripción (Descontar 1 lugar)
+              Confirmar inscripción
             </button>
           </div>
         )}

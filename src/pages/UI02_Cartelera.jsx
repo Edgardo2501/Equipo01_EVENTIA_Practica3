@@ -1,31 +1,29 @@
 import React, { useMemo, useState } from 'react';
-import { Search, MapPin, Calendar, Users, ArrowRight } from 'lucide-react';
+import { Search, RotateCcw } from 'lucide-react';
 import { CATEGORIAS_EVENTO } from '../data/mockData';
+import {
+  filtrarEventos,
+  hayFiltrosActivos,
+  MODALIDADES,
+  FILTROS_INICIALES,
+} from '../utils/eventiaLogic.js';
 
 /**
- * UI-02: Cartelera Pública de Eventos (RF-011, RF-012, RFG-002 / COMP-05)
- * Permite búsqueda en tiempo real, filtros por categoría/disponibilidad y paso en 1 clic a UI-03.
+ * Cartelera Pública de Eventos BUAP
  */
 export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDetalle }) {
-  const [busqueda, setBusqueda] = useState('');
-  const [categoria, setCategoria] = useState('Todas');
-  const [soloDisponibles, setSoloDisponibles] = useState(false);
+  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
 
-  const eventosPublicados = useMemo(() => {
-    return eventos
-      .filter((ev) => ev.estado === 'PUBLICADO')
-      .filter((ev) => {
-        const q = busqueda.trim().toLowerCase();
-        const matchTexto =
-          !q ||
-          ev.titulo.toLowerCase().includes(q) ||
-          ev.espacio_nombre.toLowerCase().includes(q) ||
-          ev.organizador.toLowerCase().includes(q);
-        const matchCat = categoria === 'Todas' || ev.categoria === categoria;
-        const matchCupo = !soloDisponibles || ev.cupo_disponible > 0;
-        return matchTexto && matchCat && matchCupo;
-      });
-  }, [eventos, busqueda, categoria, soloDisponibles]);
+  const eventosPublicados = useMemo(
+    () => filtrarEventos(eventos, filtros),
+    [eventos, filtros]
+  );
+
+  const filtrosActivos = hayFiltrosActivos(filtros);
+
+  const handleLimpiarFiltros = () => {
+    setFiltros(FILTROS_INICIALES);
+  };
 
   const formatFecha = (iso) => {
     const d = new Date(iso);
@@ -40,31 +38,36 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
 
   return (
     <section>
-      <div style={{ marginBottom: '1.25rem' }}>
-        <span className="badge badge-blue">UI-02 · COMP-05 (Cartelera Pública)</span>
-        <h1 style={{ color: '#003B5C', marginTop: '0.35rem', fontSize: '1.65rem' }}>
-          Cartelera de Eventos BUAP
-        </h1>
-        <p style={{ color: '#475569', fontSize: '0.94rem' }}>
-          Explora eventos académicos autorizados e inscríbete en un máximo de 3 clics (RFG-002).
+      <header className="section-header">
+        <div className="section-eyebrow">
+          <span>CARTELERA UNIVERSITARIA</span>
+        </div>
+        <h1 className="section-title">Cartelera de Eventos</h1>
+        <p className="section-subtitle">
+          Explora los eventos académicos autorizados de la BUAP y reserva tu lugar en pocos pasos.
         </p>
-      </div>
+      </header>
 
       {/* Barra de buscador y filtros */}
-      <div className="card" style={{ marginBottom: '1.35rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', alignItems: 'end' }}>
+      <div className="filter-bar">
+        <div className="filter-bar-header">
+          <span className="filter-bar-title">Filtros de búsqueda</span>
+          <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--color-text)' }}>
+            Mostrando <strong style={{ color: 'var(--color-primary)' }}>{eventosPublicados.length}</strong> evento(s)
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '0.85rem', alignItems: 'end' }}>
           <div>
-            <label className="form-label" htmlFor="buscador">Buscar evento, auditorio u organizador</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                id="buscador"
-                type="text"
-                className="input"
-                placeholder="Ej. Arquitecturas, Einstein, Datos..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
-            </div>
+            <label className="form-label" htmlFor="buscador">Buscar evento, sede u organizador</label>
+            <input
+              id="buscador"
+              type="text"
+              className="input"
+              placeholder="Ej. Arquitecturas, Einstein, Datos..."
+              value={filtros.busqueda}
+              onChange={(e) => setFiltros((prev) => ({ ...prev, busqueda: e.target.value }))}
+            />
           </div>
 
           <div>
@@ -72,8 +75,8 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             <select
               id="filtro-cat"
               className="select"
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value)}
+              value={filtros.categoria}
+              onChange={(e) => setFiltros((prev) => ({ ...prev, categoria: e.target.value }))}
             >
               <option value="Todas">Todas las categorías</option>
               {CATEGORIAS_EVENTO.map((c) => (
@@ -82,26 +85,65 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingBottom: '0.55rem' }}>
-            <input
-              id="solo-disponibles"
-              type="checkbox"
-              checked={soloDisponibles}
-              onChange={(e) => setSoloDisponibles(e.target.checked)}
-              style={{ width: 17, height: 17, accentColor: '#003B5C' }}
-            />
-            <label htmlFor="solo-disponibles" style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
-              Mostrar solo con cupo disponible
+          <div>
+            <label className="form-label" htmlFor="filtro-mod">Modalidad</label>
+            <select
+              id="filtro-mod"
+              className="select"
+              value={filtros.modalidad}
+              onChange={(e) => setFiltros((prev) => ({ ...prev, modalidad: e.target.value }))}
+            >
+              <option value="Todas">Todas las modalidades</option>
+              {MODALIDADES.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', paddingBottom: '0.45rem', flexWrap: 'wrap' }}>
+            <label htmlFor="solo-disponibles" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: 500, cursor: 'pointer', color: 'var(--color-text)' }}>
+              <input
+                id="solo-disponibles"
+                type="checkbox"
+                checked={filtros.soloDisponibles}
+                onChange={(e) => setFiltros((prev) => ({ ...prev, soloDisponibles: e.target.checked }))}
+                style={{ width: 15, height: 15, accentColor: 'var(--color-primary)' }}
+              />
+              Solo con cupo disponible
             </label>
+            {filtrosActivos && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleLimpiarFiltros}
+                style={{ padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+              >
+                <RotateCcw size={13} /> Limpiar
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Listado de tarjetas */}
+      {/* Listado de tarjetas o estado vacío */}
       {eventosPublicados.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
-          <Search size={32} color="#64748B" style={{ marginBottom: '0.5rem' }} />
-          <p style={{ color: '#475569' }}>No se encontraron eventos con los filtros seleccionados.</p>
+        <div
+          className="empty-state"
+          role="status"
+          aria-live="polite"
+        >
+          <Search size={30} color="var(--color-primary-hover)" style={{ marginBottom: '0.6rem' }} />
+          <h2 style={{ fontSize: '1.1rem', color: 'var(--color-primary)', marginBottom: '0.3rem', fontWeight: 700 }}>
+            Sin resultados para mostrar
+          </h2>
+          <p style={{ color: 'var(--color-text-muted)', marginBottom: '1.15rem', fontSize: '0.88rem' }}>
+            No se encontraron eventos publicados que coincidan con los filtros seleccionados.
+          </p>
+          {filtrosActivos && (
+            <button type="button" className="btn btn-primary" onClick={handleLimpiarFiltros}>
+              <RotateCcw size={14} /> Limpiar filtros
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid-cards">
@@ -110,54 +152,67 @@ export default function UI02_Cartelera({ eventos, inscripcionesUsuario, onVerDet
             const yaInscrito = inscripcionesUsuario.includes(ev.id_evento);
             const ocupados = ev.cupo_maximo - ev.cupo_disponible;
             const porcentaje = Math.round((ocupados / ev.cupo_maximo) * 100);
+            const ocupacionAlta = porcentaje >= 80;
 
             return (
-              <article key={ev.id_evento} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                    <span className="badge badge-blue">{ev.categoria}</span>
-                    {yaInscrito ? (
-                      <span className="badge badge-green">Inscrito</span>
-                    ) : lleno ? (
-                      <span className="badge badge-red">Cupo lleno (RN-002)</span>
-                    ) : (
-                      <span className="badge badge-green">{ev.cupo_disponible} lugares libres</span>
-                    )}
-                  </div>
-
-                  <h2 style={{ fontSize: '1.08rem', color: '#003B5C', marginBottom: '0.55rem' }}>
-                    {ev.titulo}
-                  </h2>
-
-                  <p style={{ fontSize: '0.86rem', color: '#475569', marginBottom: '0.85rem' }}>
-                    {ev.descripcion}
-                  </p>
-
-                  <div style={{ fontSize: '0.84rem', color: '#334155', display: 'grid', gap: '0.35rem', marginBottom: '0.85rem' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <Calendar size={15} color="#003B5C" /> {formatFecha(ev.fecha_inicio)}
+              <article key={ev.id_evento} className="card event-card">
+                <div className="event-card-header">
+                  <span className="event-category-label">
+                    {ev.categoria} - {ev.modalidad}
+                  </span>
+                  {yaInscrito ? (
+                    <span className="badge badge-green">Inscrito</span>
+                  ) : lleno ? (
+                    <span className="badge badge-red">Cupo completo</span>
+                  ) : (
+                    <span className="badge badge-neutral">
+                      {ev.cupo_disponible === 1
+                        ? '1 lugar disponible'
+                        : `${ev.cupo_disponible} lugares disponibles`}
                     </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <MapPin size={15} color="#003B5C" /> {ev.espacio_nombre}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <Users size={15} color="#003B5C" /> Ocupación: {ocupados} / {ev.cupo_maximo} ({porcentaje}%)
+                  )}
+                </div>
+
+                <h3 className="event-card-title">
+                  {ev.titulo}
+                </h3>
+
+                <p className="event-card-desc">
+                  {ev.descripcion}
+                </p>
+
+                <div className="event-meta-clean">
+                  <span>{formatFecha(ev.fecha_inicio)}</span>
+                  <span>{ev.espacio_nombre}</span>
+                </div>
+
+                <div className="event-card-footer">
+                  <div className="event-occupancy-row">
+                    <span className="code-inline-muted">{ev.id_evento}</span>
+                    <span>
+                      {ocupados} / {ev.cupo_maximo} ({porcentaje}%)
                     </span>
                   </div>
 
                   <div className="progress-track">
-                    <div className={`progress-fill ${lleno ? 'full' : ''}`} style={{ width: `${porcentaje}%` }} />
+                    <div
+                      className={`progress-fill ${ocupacionAlta ? 'high' : ''}`}
+                      style={{ width: `${porcentaje}%` }}
+                    />
                   </div>
-                </div>
 
-                <button
-                  className="btn btn-primary"
-                  style={{ width: '100%', marginTop: '0.9rem' }}
-                  onClick={() => onVerDetalle(ev.id_evento)}
-                >
-                  {yaInscrito ? 'Ver comprobante' : lleno ? 'Ver detalle (Sin cupo)' : 'Ver detalle e inscribirme'}
-                  <ArrowRight size={16} />
-                </button>
+                  <button
+                    className={`btn ${lleno && !yaInscrito ? 'btn-ghost' : 'btn-primary'}`}
+                    style={{ width: '100%' }}
+                    onClick={() => onVerDetalle(ev.id_evento)}
+                  >
+                    {yaInscrito
+                      ? 'Ver comprobante'
+                      : lleno
+                      ? 'Consultar detalles'
+                      : 'Inscribirme / Ver detalle'}
+                  </button>
+                </div>
               </article>
             );
           })}
