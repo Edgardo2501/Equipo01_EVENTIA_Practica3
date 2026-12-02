@@ -1,0 +1,29 @@
+name: EVENTIA CI - Pruebas y Compilacion
+
+on:
+  push:
+    branches: [ main, "feat/**", "fix/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  calidad-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar suite unitaria (Vitest)
+        run: npm test
+
+      - name: Compilar bundle de produccion (Vite)
+        run: npm run build
