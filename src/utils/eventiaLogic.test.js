@@ -6,6 +6,7 @@ import {
   filtrarEventos,
   inscribirEnEvento,
   cancelarInscripcion,
+  validarAnticipacion72h,
 } from './eventiaLogic';
 
 const EVENTOS_MOCK = [
@@ -156,5 +157,38 @@ describe('eventiaLogic - inscribirEnEvento y cancelarInscripcion (HU-01)', () =>
 
     const resInexistente = cancelarInscripcion(EVENTOS_MOCK, [], 'EVT-1');
     expect(resInexistente.ok).toBe(false);
+  });
+});
+
+describe('Ciclo TDD P5 - DEF-001 (Normalización de búsqueda y regla RN-005)', () => {
+  it('encuentra eventos aunque la búsqueda tenga espacios múltiples intermedios (RF-011)', () => {
+    const eventosMock = [
+      {
+        id_evento: 'EVT-101',
+        titulo: 'Taller de Arquitecturas Limpias y Monolitos Modulares',
+        espacio_nombre: 'Auditorio Albert Einstein (FCC)',
+        organizador: 'Dra. Elena Ríos',
+        categoria: 'Taller Técnico',
+        modalidad: 'Presencial',
+        cupo_disponible: 3,
+        estado: 'PUBLICADO',
+      },
+    ];
+
+    const res = filtrarEventos(eventosMock, {
+      ...FILTROS_INICIALES,
+      busqueda: '   arquitecturas    limpias   ',
+    });
+
+    expect(res).toHaveLength(1);
+    expect(res[0].id_evento).toBe('EVT-101');
+  });
+
+  it('valida anticipación mínima de 72 horas exactas (RN-005)', () => {
+    const ahora = '2026-12-02T12:00:00Z';
+    // 71 horas después -> debe rechazarse
+    expect(validarAnticipacion72h('2026-12-05T11:00:00Z', ahora).valido).toBe(false);
+    // 72 horas exactas después -> debe aceptarse (valor frontera)
+    expect(validarAnticipacion72h('2026-12-05T12:00:00Z', ahora).valido).toBe(true);
   });
 });
