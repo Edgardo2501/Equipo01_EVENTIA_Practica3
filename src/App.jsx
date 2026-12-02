@@ -6,13 +6,17 @@ import UI03_DetalleInscripcion from './pages/UI03_DetalleInscripcion';
 import UI07_PropuestaEvento from './pages/UI07_PropuestaEvento';
 import UI08_PanelCoordinacion from './pages/UI08_PanelCoordinacion';
 import { EVENTOS_INICIALES } from './data/mockData';
+import { inscribirEnEvento, cancelarInscripcion } from './utils/eventiaLogic.js';
 
 export default function App() {
   const [vistaActual, setVistaActual] = useState('UI-02');
   const [usuario, setUsuario] = useState(null);
   const [eventos, setEventos] = useState(EVENTOS_INICIALES);
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState(null);
-  const [inscripcionesUsuario, setInscripcionesUsuario] = useState([]);
+  const [inscripcionesPorUsuario, setInscripcionesPorUsuario] = useState({});
+
+  const correoActivo = usuario?.correo || '';
+  const inscripcionesUsuario = correoActivo ? (inscripcionesPorUsuario[correoActivo] || []) : [];
 
   const eventoActual = eventos.find((e) => e.id_evento === eventoSeleccionadoId);
   const pendientesCount = eventos.filter((e) => e.estado === 'PENDIENTE').length;
@@ -36,21 +40,29 @@ export default function App() {
   };
 
   const handleInscribir = (idEvento) => {
-    if (inscripcionesUsuario.includes(idEvento)) return false;
-    let exito = false;
-    setEventos((prev) =>
-      prev.map((ev) => {
-        if (ev.id_evento === idEvento && ev.cupo_disponible > 0) {
-          exito = true;
-          return { ...ev, cupo_disponible: ev.cupo_disponible - 1 };
-        }
-        return ev;
-      })
-    );
-    if (exito) {
-      setInscripcionesUsuario((prev) => [...prev, idEvento]);
-    }
-    return exito;
+    if (!correoActivo) return false;
+    const resultado = inscribirEnEvento(eventos, inscripcionesUsuario, idEvento);
+    if (!resultado.ok) return false;
+
+    setEventos(resultado.eventos);
+    setInscripcionesPorUsuario((prev) => ({
+      ...prev,
+      [correoActivo]: resultado.inscripciones,
+    }));
+    return true;
+  };
+
+  const handleCancelarInscripcion = (idEvento) => {
+    if (!correoActivo) return false;
+    const resultado = cancelarInscripcion(eventos, inscripcionesUsuario, idEvento);
+    if (!resultado.ok) return false;
+
+    setEventos(resultado.eventos);
+    setInscripcionesPorUsuario((prev) => ({
+      ...prev,
+      [correoActivo]: resultado.inscripciones,
+    }));
+    return true;
   };
 
   const handleCrearPropuesta = (nueva) => {
@@ -78,7 +90,7 @@ export default function App() {
   };
 
   return (
-    <div>
+    <div className="app-shell">
       <Navbar
         vistaActual={vistaActual}
         setVistaActual={setVistaActual}
@@ -91,15 +103,6 @@ export default function App() {
       />
 
       <main className="container">
-        <div className="demo-banner">
-          <span>
-            <strong>Modo Prototipo Frontend (Práctica 3):</strong> Datos simulados en <code>src/data/mockData.js</code>. Sin conexión a API REST ni PostgreSQL (R-01).
-          </span>
-          <span>
-            Sesión: <strong>{usuario ? `${usuario.nombre} (${usuario.rol})` : 'Invitado'}</strong>
-          </span>
-        </div>
-
         {vistaActual === 'UI-01' && <UI01_Login onLoginSuccess={handleLogin} />}
 
         {vistaActual === 'UI-02' && (
@@ -116,6 +119,7 @@ export default function App() {
             usuario={usuario}
             yaInscrito={inscripcionesUsuario.includes(eventoSeleccionadoId)}
             onInscribir={handleInscribir}
+            onCancelarInscripcion={handleCancelarInscripcion}
             onVolver={() => setVistaActual('UI-02')}
             onIrALogin={() => setVistaActual('UI-01')}
           />
@@ -137,6 +141,10 @@ export default function App() {
           />
         )}
       </main>
+
+      <footer className="app-footer">
+        EVENTIA - Facultad de Ciencias de la Computación BUAP - Entorno de demostración (v0.2.0-p4-inc1, datos simulados en memoria).
+      </footer>
     </div>
   );
 }
