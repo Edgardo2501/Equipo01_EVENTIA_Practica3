@@ -42,7 +42,7 @@ export function filtrarEventos(eventos = [], filtros = FILTROS_INICIALES) {
     soloDisponibles = false,
   } = filtros;
 
-  const q = busqueda.trim().toLowerCase();
+  const q = busqueda.trim().replace(/\s+/g, ' ').toLowerCase();
 
   return eventos
     .filter((ev) => ev.estado === 'PUBLICADO')
@@ -142,4 +142,28 @@ export function cancelarInscripcion(eventos = [], inscripcionesUsuario = [], idE
     eventos: nuevosEventos,
     inscripciones: inscripcionesUsuario.filter((id) => id !== idEvento),
   };
+}
+
+/**
+ * Valida que la fecha de inicio cumpla con al menos 72 horas de anticipación (RN-005).
+ * Retorna { valido, horasDiferencia, motivo? }.
+ */
+export function validarAnticipacion72h(fechaInicioISO, ahoraISO = new Date().toISOString()) {
+  const inicio = new Date(fechaInicioISO).getTime();
+  const ahora = new Date(ahoraISO).getTime();
+
+  if (Number.isNaN(inicio) || Number.isNaN(ahora)) {
+    return { valido: false, horasDiferencia: 0, motivo: 'Fecha u hora inválida.' };
+  }
+
+  const horasDiferencia = (inicio - ahora) / 3600000;
+  if (horasDiferencia < 72) {
+    return {
+      valido: false,
+      horasDiferencia,
+      motivo: 'La propuesta debe registrarse con al menos 72 horas de anticipación (RN-005).',
+    };
+  }
+
+  return { valido: true, horasDiferencia };
 }
